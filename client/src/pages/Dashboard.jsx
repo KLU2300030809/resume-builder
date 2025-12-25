@@ -1,0 +1,268 @@
+import React, { useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { PencilIcon, PlusIcon, TrashIcon, UploadCloudIcon } from "lucide-react";
+
+const Dashboard = ({ resumes, setResumes }) => {
+  const navigate = useNavigate();
+  const accentColors = [
+    "from-indigo-500 to-purple-500",
+    "from-emerald-500 to-teal-500",
+    "from-amber-500 to-orange-500",
+    "from-pink-500 to-rose-500",
+  ];
+
+  /* ------------------ STATE ------------------ */
+  const [showCreateResume, setShowCreateResume] = useState(false);
+  const [title, setTitle] = useState("");
+
+  const [showUploadResume, setShowUploadResume] = useState(false);
+  const [uploadTitle, setUploadTitle] = useState("");
+  const [uploadFile, setUploadFile] = useState(null);
+
+  const [showEditResume, setShowEditResume] = useState(false);
+  const [editTitle, setEditTitle] = useState("");
+  const [editId, setEditId] = useState(null);
+
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [deleteId, setDeleteId] = useState(null);
+
+  /* ------------------ HANDLERS ------------------ */
+  const createResume = (e) => {
+    e.preventDefault();
+    const newResume = { id: Date.now(), title, updatedAt: Date.now(), type: "created" };
+    setResumes([newResume, ...resumes]);
+    setTitle("");
+    setShowCreateResume(false);
+  };
+
+  const uploadResume = (e) => {
+    e.preventDefault();
+    if (!uploadTitle || !uploadFile) return;
+    const uploadedResume = {
+      id: Date.now(),
+      title: uploadTitle,
+      updatedAt: Date.now(),
+      type: "uploaded",
+      file: uploadFile,
+    };
+    setResumes([uploadedResume, ...resumes]);
+    setUploadTitle("");
+    setUploadFile(null);
+    setShowUploadResume(false);
+  };
+
+  const openEditModal = (resume) => {
+    setEditTitle(resume.title);
+    setEditId(resume.id);
+    setShowEditResume(true);
+  };
+
+  const saveEdit = (e) => {
+    e.preventDefault();
+    setResumes(
+      resumes.map((r) => (r.id === editId ? { ...r, title: editTitle, updatedAt: Date.now() } : r))
+    );
+    setShowEditResume(false);
+  };
+
+  const confirmDelete = (id) => {
+    setDeleteId(id);
+    setShowDeleteConfirm(true);
+  };
+
+  const deleteResume = () => {
+    setResumes(resumes.filter((r) => r.id !== deleteId));
+    setShowDeleteConfirm(false);
+  };
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-indigo-50">
+      <div className="max-w-7xl mx-auto px-6 py-10">
+        {/* HEADER */}
+        <div className="mb-8 flex items-center gap-2">
+          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-purple-600 to-indigo-600 flex items-center justify-center text-white font-bold">
+            AI
+          </div>
+          <h1 className="text-3xl font-bold text-slate-800">ResumeBuilder Dashboard</h1>
+        </div>
+        <p className="text-slate-500 mt-1">Create, upload, and manage your resumes</p>
+
+        {/* ACTION CARDS */}
+        <div className="flex gap-6 flex-wrap mt-6">
+          <ActionCard icon={<PlusIcon />} label="Create Resume" onClick={() => setShowCreateResume(true)} />
+          <ActionCard icon={<UploadCloudIcon />} label="Upload Resume" onClick={() => setShowUploadResume(true)} />
+        </div>
+
+        {/* RESUME GRID */}
+        {resumes.length > 0 && (
+          <>
+            <h2 className="mt-12 mb-4 text-lg font-semibold text-slate-700">My Resumes</h2>
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-6">
+              {resumes.map((resume, index) => {
+                const gradient = accentColors[index % accentColors.length];
+                return (
+                  <div
+                    key={resume.id}
+                    onClick={() => {
+                      if (resume.type === "uploaded") navigate(`/app/pdf/${resume.id}`);
+                      else navigate(`/app/builder/${resume.id}`);
+                    }}
+                    className="group relative rounded-2xl p-[1px] cursor-pointer hover:scale-105 transition-transform duration-300"
+                  >
+                    <div
+                      className={`absolute inset-0 rounded-2xl bg-gradient-to-br ${gradient} opacity-20 blur-xl group-hover:opacity-40 transition-all duration-500`}
+                    />
+                    <div className="relative bg-white rounded-2xl p-4 h-44 flex flex-col justify-between shadow-sm group-hover:shadow-xl transition-all duration-300">
+                      {/* AI Logo instead of FilePenLineIcon */}
+                      <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-purple-600 to-indigo-600 flex items-center justify-center text-white font-bold text-sm">
+                        AI
+                      </div>
+
+                      <div>
+                        <p className="font-medium text-slate-800 line-clamp-2">{resume.title}</p>
+                        <p className="text-xs text-slate-400 mt-1">
+                          Updated {new Date(resume.updatedAt).toLocaleDateString()}
+                        </p>
+                      </div>
+                      <div className="absolute top-2 right-2 hidden group-hover:flex gap-1">
+                        <PencilIcon
+                          className="size-8 p-1.5 rounded-lg hover:bg-slate-100"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            openEditModal(resume);
+                          }}
+                        />
+                        <TrashIcon
+                          className="size-8 p-1.5 rounded-lg hover:bg-red-50 text-red-500"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            confirmDelete(resume.id);
+                          }}
+                        />
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </>
+        )}
+      </div>
+
+      {/* ---------------- MODALS ---------------- */}
+      {showCreateResume && (
+        <Modal title="Create New Resume" onClose={() => setShowCreateResume(false)}>
+          <form onSubmit={createResume}>
+            <input
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              placeholder="Resume title"
+              required
+              className="w-full h-11 border rounded-lg px-4 focus:ring-2 focus:ring-purple-400"
+            />
+            <ModalActions onCancel={() => setShowCreateResume(false)} />
+          </form>
+        </Modal>
+      )}
+
+      {showUploadResume && (
+        <Modal title="Upload Resume" onClose={() => setShowUploadResume(false)}>
+          <form onSubmit={uploadResume}>
+            <input
+              value={uploadTitle}
+              onChange={(e) => setUploadTitle(e.target.value)}
+              placeholder="Resume name"
+              required
+              className="w-full h-11 border rounded-lg px-4 mb-4 focus:ring-2 focus:ring-purple-400"
+            />
+            <label className="flex flex-col items-center justify-center border-2 border-dashed border-slate-300 rounded-xl p-6 cursor-pointer hover:border-purple-500 transition">
+              <UploadCloudIcon className="size-10 text-purple-500 mb-2" />
+              <p className="text-sm text-slate-600">{uploadFile ? uploadFile.name : "Click to upload PDF"}</p>
+              <input
+                type="file"
+                accept=".pdf"
+                onChange={(e) => setUploadFile(e.target.files[0])}
+                className="hidden"
+                required
+              />
+            </label>
+            <ModalActions onCancel={() => setShowUploadResume(false)} />
+          </form>
+        </Modal>
+      )}
+
+      {showEditResume && (
+        <Modal title="Edit Resume" onClose={() => setShowEditResume(false)}>
+          <form onSubmit={saveEdit}>
+            <input
+              value={editTitle}
+              onChange={(e) => setEditTitle(e.target.value)}
+              required
+              className="w-full h-11 border rounded-lg px-4 focus:ring-2 focus:ring-purple-400"
+            />
+            <ModalActions onCancel={() => setShowEditResume(false)} />
+          </form>
+        </Modal>
+      )}
+
+      {showDeleteConfirm && (
+        <Modal title="Delete Resume?" onClose={() => setShowDeleteConfirm(false)}>
+          <p className="text-slate-600 mb-6">This action cannot be undone.</p>
+          <div className="flex justify-end gap-3">
+            <button
+              className="px-4 py-2 border rounded-lg"
+              onClick={() => setShowDeleteConfirm(false)}
+            >
+              Cancel
+            </button>
+            <button
+              className="px-5 py-2 bg-red-500 text-white rounded-lg"
+              onClick={deleteResume}
+            >
+              Delete
+            </button>
+          </div>
+        </Modal>
+      )}
+    </div>
+  );
+};
+
+/* ------------------ SMALL COMPONENTS ------------------ */
+const ActionCard = ({ icon, label, onClick }) => (
+  <button
+    onClick={onClick}
+    className="w-44 h-44 bg-white rounded-2xl border border-dashed border-indigo-300 flex flex-col items-center justify-center gap-3 hover:shadow-xl hover:-translate-y-1 transition-transform duration-300"
+  >
+    <div className="p-3 rounded-full bg-gradient-to-br from-indigo-500 to-purple-500 text-white">{icon}</div>
+    <p className="text-sm font-medium text-slate-700">{label}</p>
+  </button>
+);
+
+const Modal = ({ title, children, onClose }) => (
+  <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50">
+    <div className="bg-white w-full max-w-md rounded-2xl p-6 shadow-xl relative">
+      <button
+        onClick={onClose}
+        className="absolute top-3 right-3 text-gray-400 hover:text-gray-600"
+      >
+        ✕
+      </button>
+      <h2 className="text-xl font-semibold mb-4">{title}</h2>
+      {children}
+    </div>
+  </div>
+);
+
+const ModalActions = ({ onCancel }) => (
+  <div className="flex justify-end gap-3 mt-6">
+    <button onClick={onCancel} type="button" className="px-4 py-2 border rounded-lg">
+      Cancel
+    </button>
+    <button type="submit" className="px-5 py-2 bg-purple-500 text-white rounded-lg">
+      Save
+    </button>
+  </div>
+);
+
+export default Dashboard;

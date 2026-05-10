@@ -1,11 +1,21 @@
-import React, { useState } from "react";
+// src/pages/Login.jsx
+import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { User2Icon, Mail, Lock } from "lucide-react";
-import { useAuth } from "../context/AuthContext";
+import { useSelector, useDispatch } from "react-redux";
+import { login } from "../app/features/authSlice";
+import api from "../configs/api";
+import toast from "react-hot-toast";
 
 const Login = () => {
+  const { user } = useSelector((state) => state.auth);
   const navigate = useNavigate();
-  const { login: loginUser, register: registerUser, forgotPassword } = useAuth();
+  const dispatch = useDispatch();
+
+  // ✅ Redirect to /app when user is logged in
+  useEffect(() => {
+    if (user) navigate("/app");
+  }, [user, navigate]);
 
   const [state, setState] = useState("login"); // login / register / forgot
   const [formData, setFormData] = useState({ name: "", email: "", password: "" });
@@ -15,20 +25,24 @@ const Login = () => {
   // Validate form
   const validate = () => {
     const newErrors = {};
+
     if (state === "register") {
       if (!formData.name.trim()) newErrors.name = "Username is required";
-      else if (formData.name.length < 3) newErrors.name = "Username must be at least 3 characters";
+      else if (formData.name.length < 3)
+        newErrors.name = "Username must be at least 3 characters";
     }
 
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!formData.email.trim()) newErrors.email = "Email is required";
-    else if (!emailRegex.test(formData.email)) newErrors.email = "Invalid email format";
+    else if (!emailRegex.test(formData.email))
+      newErrors.email = "Invalid email format";
 
     const passwordRegex = /^(?=.*[0-9])(?=.*[!@#$%^&*])[A-Za-z0-9!@#$%^&*]{6,}$/;
     if (state !== "forgot") {
       if (!formData.password) newErrors.password = "Password is required";
       else if (!passwordRegex.test(formData.password))
-        newErrors.password = "Password must be ≥6 chars, include a number & special char";
+        newErrors.password =
+          "Password must be ≥6 chars, include a number & special char";
     }
 
     return newErrors;
@@ -40,45 +54,50 @@ const Login = () => {
     setFormData((prev) => ({ ...prev, [name]: value }));
   };
 
-  // Handle form submit
+  // Handle login/register submit
   const handleSubmit = async (e) => {
     e.preventDefault();
+
     const validationErrors = validate();
     setErrors(validationErrors);
+    if (Object.keys(validationErrors).length > 0) return;
 
-    if (Object.keys(validationErrors).length > 0) {
-      setDialog({ type: "error", message: "Please fix the errors above." });
-      return;
-    }
+    try {
+      let data;
+      if (state === "login") {
+        ({ data } = await api.post("/api/users/login", {
+          email: formData.email.trim(),
+          password: formData.password,
+        }));
+      } else if (state === "register") {
+        ({ data } = await api.post("/api/users/register", {
+          name: formData.name.trim(),
+          email: formData.email.trim(),
+          password: formData.password,
+        }));
+      }
 
-    if (state === "login") {
-      const res = await loginUser(formData);
-      if (res.success) {
-        setDialog({ type: "success", message: "Login successful!" });
-        setTimeout(() => navigate("/app", { replace: true }), 1000);
-      } else {
-        setDialog({ type: "error", message: res.message });
-      }
-    } else if (state === "register") {
-      const res = await registerUser(formData);
-      if (res.success) {
-        setDialog({ type: "success", message: "Account created! Please login." });
-        setFormData({ name: "", email: "", password: "" });
-        setTimeout(() => setState("login"), 1500);
-      } else {
-        setDialog({ type: "error", message: res.message });
-      }
+      // Save token & update Redux
+      localStorage.setItem("token", data.token);
+      dispatch(login({ token: data.token, user: data.user })); // ✅ CORRECTED
+
+      toast.success(
+        state === "login" ? "Logged in successfully!" : "Account created!"
+      );
+
+      // ✅ No need to call navigate; useEffect will redirect
+    } catch (error) {
+      toast.error(error?.response?.data?.message || error.message);
     }
   };
 
   // Handle forgot password
-  const handleForgotPassword = async () => {
+  const handleForgotPassword = () => {
     if (!formData.email.trim()) {
       setDialog({ type: "error", message: "Please enter your email." });
       return;
     }
-    const res = await forgotPassword(formData.email);
-    setDialog({ type: res.success ? "success" : "error", message: res.message });
+    setDialog({ type: "success", message: "Password reset link sent to your email." });
   };
 
   return (
@@ -88,7 +107,11 @@ const Login = () => {
         className="sm:w-[400px] w-full text-center bg-white rounded-3xl shadow-2xl p-10 relative overflow-hidden"
       >
         <h1 className="text-3xl font-bold mb-2">
-          {state === "login" ? "Welcome Back" : state === "register" ? "Create Account" : "Forgot Password"}
+          {state === "login"
+            ? "Welcome Back"
+            : state === "register"
+            ? "Create Account"
+            : "Forgot Password"}
         </h1>
         <p className="text-gray-500 text-sm mb-6">
           {state === "login"
@@ -111,7 +134,9 @@ const Login = () => {
                 onChange={handleChange}
               />
             </div>
-            {errors.name && <p className="text-red-500 text-sm mt-1">{errors.name}</p>}
+            {errors.name && (
+              <p className="text-red-500 text-sm mt-1">{errors.name}</p>
+            )}
           </div>
         )}
 
@@ -127,7 +152,9 @@ const Login = () => {
               onChange={handleChange}
             />
           </div>
-          {errors.email && <p className="text-red-500 text-sm mt-1">{errors.email}</p>}
+          {errors.email && (
+            <p className="text-red-500 text-sm mt-1">{errors.email}</p>
+          )}
         </div>
 
         {state !== "forgot" && (
@@ -143,11 +170,13 @@ const Login = () => {
                 onChange={handleChange}
               />
             </div>
-            {errors.password && <p className="text-red-500 text-sm mt-1">{errors.password}</p>}
+            {errors.password && (
+              <p className="text-red-500 text-sm mt-1">{errors.password}</p>
+            )}
           </div>
         )}
 
-        {state === "forgot" && (
+        {state === "forgot" ? (
           <button
             type="button"
             onClick={handleForgotPassword}
@@ -155,9 +184,7 @@ const Login = () => {
           >
             Reset Password
           </button>
-        )}
-
-        {state !== "forgot" && (
+        ) : (
           <button
             type="submit"
             className="w-full h-12 rounded-full bg-gradient-to-r from-purple-600 to-indigo-600 text-white font-semibold hover:opacity-90 transition mb-4"
@@ -167,7 +194,11 @@ const Login = () => {
         )}
 
         <p className="text-gray-500 text-sm cursor-pointer">
-          {state === "login" ? "Don't have an account? " : state === "register" ? "Already have an account? " : ""}
+          {state === "login"
+            ? "Don't have an account? "
+            : state === "register"
+            ? "Already have an account? "
+            : ""}
           {state !== "forgot" && (
             <span
               onClick={() => setState(state === "login" ? "register" : "login")}

@@ -1,65 +1,55 @@
-import React, { useEffect, useState } from "react";
-import { useParams } from "react-router-dom";
-import ResumePreview from "../components/ResumePreview";
-import { ArrowLeftIcon } from "lucide-react";
+import React from "react";
+// ✅ Correct path
+import { getAiProfileImage } from "../utils/imagekit";
 
-// Make sure you have some dummyResumeData for testing
-const dummyResumeData = [
-  {
-    _id: "1",
-    template: "classic",
-    accent_color: "#3B82F6",
-    personal_info: { name: "John Doe" },
-  },
-  // add more if needed
-];
 
-const Preview = () => {
-  const { resumeId } = useParams();
-  const [isLoading, setIsLoading] = useState(true);
-  const [resumeData, setResumeData] = useState(null);
+const ResumePreview = ({ data, accentColor, classes = "" }) => {
+  // client/src/components/ResumePreview.jsx
+const profileImageUrl = getAiProfileImage(
+  data?.personal_info?.image_original, // always use image_original
+  accentColor
+);
 
-  const loadResume = async () => {
-    setResumeData(dummyResumeData.find((resume) => resume._id === resumeId) || null);
-    setIsLoading(false);
-  };
+  
 
-  useEffect(() => {
-    loadResume();
-  }, []);
+  return (
+    <div className={`rounded-lg shadow ${classes}`}>
+      {/* HEADER */}
+      <div className="flex items-center gap-6 p-6">
+        
+        {/* ✅ AI PROFILE IMAGE */}
+        {profileImageUrl && (
+          <img
+            src={profileImageUrl}
+            alt="Profile"
+            className="w-32 h-32 rounded-full object-cover"
+          />
+        )}
 
-  return resumeData ? (
-    <div className="bg-slate-100">
-      <div className="max-w-3xl mx-auto py-10">
-        <ResumePreview
-          data={resumeData}
-          template={resumeData.template}
-          accentColor={resumeData.accent_color}
-          classes="py-4 bg-white"
-        />
+        {/* NAME + PROFESSION */}
+        <div>
+          <h1 className="text-2xl font-bold">
+            {data?.personal_info?.full_name || "Your Name"}
+          </h1>
+          <p
+            className="text-sm font-medium"
+            style={{ color: accentColor }}
+          >
+            {data?.personal_info?.profession || "Your Profession"}
+          </p>
+        </div>
       </div>
-    </div>
-  ) : (
-    <div>
-      {isLoading ? (
-        <div className="flex justify-center py-10">
-          <div className="w-8 h-8 border-4 border-blue-400 border-dashed rounded-full animate-spin"></div>
-        </div>
-      ) : (
-        <div className="flex flex-col items-center justify-center h-screen">
-          <p className="text-center text-6xl text-slate-400 font-medium">Resume not found</p>
-        <a
-  href="/"
-  className="mt-6 bg-purple-500 hover:bg-purple-600 text-white rounded-full px-6 h-9 m-1 ring-offset-1 ring-1 ring-purple-400 flex items-center transition-colors"
->
-  <ArrowLeftIcon className="mr-2 size-4" />
-  Go to home page
-</a>
 
-        </div>
-      )}
+      {/* BODY */}
+      <div className="px-6 pb-6 space-y-4">
+        {data?.professional_summary && (
+          <p className="text-sm text-gray-700">
+            {data.professional_summary}
+          </p>
+        )}
+      </div>
     </div>
   );
 };
 
-export default Preview;
+export default ResumePreview;

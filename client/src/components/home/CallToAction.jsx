@@ -1,7 +1,15 @@
+// src/components/home/CallToAction.jsx
 import React from "react";
 import { FileText, Zap } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 
 const CallToAction = () => {
+  const navigate = useNavigate();
+
+  const handleGetStarted = () => {
+    navigate("/app"); // ✅ CORRECT PATH
+  };
+
   return (
     <section className="flex flex-col items-center justify-center mx-auto px-4 sm:px-6 max-w-5xl w-full text-center rounded-2xl py-20 bg-white shadow-lg">
       {/* Gradient Icon */}
@@ -15,7 +23,8 @@ const CallToAction = () => {
         Create Your Professional Resume Instantly
       </h1>
       <p className="text-sm md:text-base text-slate-500 mt-3 max-w-lg">
-        Fill in your details and let our AI-powered builder craft a professional resume that stands out.
+        Fill in your details and let our AI-powered builder craft a professional
+        resume that stands out.
       </p>
 
       {/* Decorative Highlights */}
@@ -27,6 +36,14 @@ const CallToAction = () => {
           <FileText size={20} /> ATS Friendly
         </div>
       </div>
+
+      {/* CTA Button */}
+      <button
+        onClick={handleGetStarted}
+        className="mt-10 px-8 py-3 rounded-full bg-gradient-to-r from-purple-600 to-indigo-600 text-white font-semibold shadow-lg hover:opacity-90 active:scale-95 transition"
+      >
+        Get Started
+      </button>
     </section>
   );
 };

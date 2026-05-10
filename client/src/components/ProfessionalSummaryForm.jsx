@@ -1,31 +1,45 @@
-import { Sparkles, Loader2, CheckCircle } from "lucide-react";
+import { Sparkles, Loader2 } from "lucide-react";
 import React, { useState } from "react";
-
-const ATS_SUMMARY = `Results-driven professional with a strong foundation in problem-solving, analytical thinking, and hands-on project experience. Proven ability to apply technical skills to real-world challenges while collaborating effectively in team environments. Demonstrates adaptability, a continuous learning mindset, and a commitment to delivering high-quality outcomes. Seeking opportunities to contribute skills and grow within a dynamic organization.`;
+import { useSelector } from "react-redux";
+import api from "../configs/api";
+import toast from "react-hot-toast"; // Make sure toast is imported
 
 const ProfessionalSummaryForm = ({ data, onChange, setResumeData }) => {
-  const [aiLoading, setAiLoading] = useState(false);
-  const [aiDone, setAiDone] = useState(false);
+  console.log("SUMMARY DATA:", data);
 
-  const handleAIEnhance = () => {
-    if (aiLoading) return;
+  const { token } = useSelector((state) => state.auth);
+  
+  const [isGenerating, setIsGenerating] = useState(false);
 
-    setAiLoading(true);
-    setAiDone(false);
+ const generateSummary = async () => {
+  if (isGenerating) return;
 
-    // Simulate AI processing for UX
-    setTimeout(() => {
-      setResumeData((prev) => ({
-        ...prev,
-        professional_summary: ATS_SUMMARY,
-      }));
+  if (!data || !data.trim()) {
+    toast.error("Please write a professional summary first");
+    return;
+  }
 
-      setAiLoading(false);
-      setAiDone(true);
+  try {
+    setIsGenerating(true);
 
-      setTimeout(() => setAiDone(false), 2500);
-    }, 900);
-  };
+    // ✅ Make the API call to backend
+  const response = await api.post("/api/ai/enhance-pro-sum", { userContent: data });
+
+
+    // ✅ Update the resume state with AI-enhanced summary
+    setResumeData((prev) => ({
+      ...prev,
+      professional_summary: response.data.enhancedContent,
+    }));
+
+    toast.success("Professional summary enhanced!");
+  } catch (error) {
+    toast.error(error?.response?.data?.message || error.message);
+  } finally {
+    setIsGenerating(false);
+  }
+};
+
 
   return (
     <div className="space-y-5">
@@ -36,28 +50,27 @@ const ProfessionalSummaryForm = ({ data, onChange, setResumeData }) => {
             Professional Summary
           </h3>
           <p className="text-sm text-gray-500">
-            ATS-friendly summary recruiters notice first
+            Write a brief summary highlighting your skills, experience, and
+            goals.
           </p>
         </div>
 
+        {/* AI Enhance Button */}
         <button
           type="button"
-          onClick={handleAIEnhance}
-          disabled={aiLoading}
+          disabled={isGenerating}
+          onClick={generateSummary}
           className="flex items-center gap-2 text-sm font-medium
           px-3 py-1.5 rounded-full
           bg-purple-50 text-purple-600
-          hover:bg-purple-100 transition
-          disabled:opacity-60"
+          hover:bg-purple-100 transition"
         >
-          {aiLoading ? (
+          {isGenerating ? (
             <Loader2 className="size-4 animate-spin" />
-          ) : aiDone ? (
-            <CheckCircle className="size-4 text-green-600" />
           ) : (
             <Sparkles className="size-4" />
           )}
-          {aiLoading ? "Enhancing..." : aiDone ? "Enhanced" : "AI Enhance"}
+          {isGenerating ? "Enhancing..." : "AI Enhance"}
         </button>
       </div>
 
@@ -75,7 +88,8 @@ const ProfessionalSummaryForm = ({ data, onChange, setResumeData }) => {
 
       {/* Tip */}
       <p className="text-xs text-gray-500 text-center max-w-lg mx-auto">
-        Tip: Keep it concise (3–4 sentences). Highlight impact, skills, and role.
+        Tip: Keep it concise (3–4 sentences). Highlight impact, skills, and
+        role.
       </p>
     </div>
   );

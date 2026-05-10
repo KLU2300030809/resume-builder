@@ -13,21 +13,35 @@ import {
   useState,
   forwardRef,
   useImperativeHandle,
+  useEffect,
 } from "react";
-
 const PersonalInfoForm = forwardRef(
   (
-    { data, onChange, removeBackground, setRemoveBackground },
+    { data, onChange, removeBackground, setRemoveBackground, accentColor },
     ref
   ) => {
+
     const [showSaved, setShowSaved] = useState(false);
 
-    const handleChange = (field, value) => {
-      onChange((prev) => ({
-        ...prev,
-        [field]: value,
-      }));
-    };
+const handleImageChange = (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+
+  onChange((prev) => ({
+    ...prev,
+    image: file, // File object to be sent to backend
+    imagePreview: URL.createObjectURL(file), // Preview for frontend
+  }));
+};
+
+
+useEffect(() => {
+      return () => {
+        if (data.imagePreview) {
+          URL.revokeObjectURL(data.imagePreview);
+        }
+      };
+    }, [data.imagePreview]);
 
     // ✅ Exposed save method
     const submitForm = () => {
@@ -56,40 +70,55 @@ const PersonalInfoForm = forwardRef(
       <div className="relative space-y-6">
         {/* Profile Image */}
         <div className="flex items-center gap-4">
-          <label className="cursor-pointer">
-            {data.image ? (
-              <img
-                src={
-                  typeof data.image === "string"
-                    ? data.image
-                    : URL.createObjectURL(data.image)
-                }
-                alt="Profile"
-                className="w-20 h-20 rounded-full object-cover ring-2 ring-indigo-500"
-              />
-            ) : (
-              <div className="w-20 h-20 flex flex-col items-center justify-center rounded-full border-2 border-dashed border-indigo-300 text-xs text-gray-500">
-                <UploadCloud className="size-5 mb-1 text-indigo-500" />
-                Upload
-              </div>
-            )}
-            <input
-              type="file"
-              className="hidden"
-              onChange={(e) => handleChange("image", e.target.files[0])}
-            />
-          </label>
+        
+<label className="cursor-pointer">
+  <div
+    className="w-20 h-20 rounded-full flex items-center justify-center"
+    style={{ backgroundColor: accentColor }}
+  >
+    {data.imagePreview ? (
+      <img
+        src={data.imagePreview}
+        alt="Profile"
+        className="w-[72px] h-[72px] rounded-full object-cover bg-white"
+      />
+    ) : data.image && typeof data.image === "string" ? (
+      <img
+        src={data.image}
+        alt="Profile"
+        className="w-[72px] h-[72px] rounded-full object-cover bg-white"
+      />
+    ) : (
+      <div className="w-[72px] h-[72px] flex flex-col items-center justify-center rounded-full border-2 border-dashed text-xs text-gray-500 bg-white">
+        <UploadCloud className="size-5 mb-1" style={{ color: accentColor }} />
+        Upload
+      </div>
+    )}
+  </div>
 
-          {typeof data.image === "object" && (
-            <div className="flex items-center gap-2 text-sm">
-              <span>Remove Background</span>
-              <input
-                type="checkbox"
-                checked={removeBackground}
-                onChange={() => setRemoveBackground((p) => !p)}
-              />
-            </div>
-          )}
+  <input
+    type="file"
+    className="hidden"
+    accept="image/*"
+    onChange={handleImageChange}
+  />
+</label>
+
+
+
+
+          {data.imagePreview && (
+  <div className="flex items-center gap-2 text-sm">
+    <span>Remove Background</span>
+    <input
+      type="checkbox"
+      checked={removeBackground}
+      onChange={() => setRemoveBackground((p) => !p)}
+    />
+  </div>
+)}
+
+           
         </div>
 
         {/* Inputs */}
@@ -105,15 +134,19 @@ const PersonalInfoForm = forwardRef(
                 )}
               </label>
 
-              <input
-                value={data[field.key] || ""}
-                onChange={(e) =>
-                  handleChange(field.key, e.target.value)
-                }
-                placeholder={`Enter your ${field.label.toLowerCase()}`}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg
-                focus:ring-2 focus:ring-indigo-500 outline-none transition"
-              />
+            <input
+  value={data[field.key] || ""}
+  onChange={(e) =>
+    onChange((prev) => ({
+      ...prev,
+      [field.key]: e.target.value,
+    }))
+  }
+  placeholder={`Enter your ${field.label.toLowerCase()}`}
+  className="w-full px-3 py-2 border border-gray-300 rounded-lg
+  focus:ring-2 focus:ring-indigo-500 outline-none transition"
+/>
+
             </div>
           );
         })}
